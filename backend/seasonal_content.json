@@ -247,8 +247,7 @@
         "Creepy",
         "Macabre",
         "Harvest",
-        "Pumpkin",
-        "Autumnal"
+        "Pumpkin"
       ]
     },
     "11": {
@@ -287,7 +286,7 @@
         "Opening an Advent calendar",
         "Visiting a Christmas market",
         "Hanging up Christmas lights",
-        "Watching a Krampus parade",
+        "Building a Gingerbread House",
         "Lighting a Hanukkah menorah",
         "Singing carols",
         "Decorating a Christmas tree",
@@ -299,12 +298,12 @@
         "Christmassy",
         "Advent",
         "Nikolaus",
-        "Krampus",
         "Hanukkah",
         "Yule",
         "Gingerbread",
         "Merry",
-        "Consumerist"
+        "Consumerist",
+        "Festive"
       ]
     }
   }
