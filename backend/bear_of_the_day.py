@@ -12,6 +12,9 @@ import common.dalle as dalle
 import common.s3 as s3
 import common.manifest as manifest
 
+# Set to None to return to just the two random spirits.
+EXTRA_SPIRIT = 'Christmassy'
+
 def bear_of_the_day():
     """
     This function generates an image using DALL-E based on a randomly selected style and scene.
@@ -58,14 +61,20 @@ def bear_of_the_day():
     else:
         scene = random.choice(scenes_file)
 
-    # Every prompt gets one general spirit and one seasonal spirit.
-    normal_spirit = random.choice(spirits_file)
+    # Reserve the fixed spirit so neither random pick can repeat it.
+    reserved = {EXTRA_SPIRIT.casefold()} if EXTRA_SPIRIT else set()
+    normal_spirit = random.choice([
+        spirit for spirit in spirits_file if spirit.casefold() not in reserved
+    ])
+    reserved.add(normal_spirit.casefold())
     seasonal_spirit_options = [
         spirit for spirit in month_content['spirits']
-        if spirit.casefold() != normal_spirit.casefold()
+        if spirit.casefold() not in reserved
     ]
     seasonal_spirit = random.choice(seasonal_spirit_options)
     spirits = [normal_spirit, seasonal_spirit]
+    if EXTRA_SPIRIT:
+        spirits.append(EXTRA_SPIRIT)
 
     spirits_string = ", ".join(spirits)
 

@@ -32,17 +32,36 @@ class BearPromptTests(unittest.TestCase):
             scene="Catching salmon",
             general_spirit="Harvest",
             seasonal_spirit="Spooky",
+            extra_spirit="Christmassy",
             expected_subject="Brown Bear",
         )
 
-    def check_prompt(self, *, month, rolls, scene, general_spirit, seasonal_spirit, expected_subject):
+    def test_december_reserves_christmassy_for_the_third_spirit(self):
+        self.check_prompt(
+            month=12,
+            rolls=(0.25, 0.49),
+            scene="Building a Gingerbread House",
+            general_spirit="Playful",
+            seasonal_spirit="Festive",
+            extra_spirit="Christmassy",
+            expected_subject="Brown Bear",
+        )
+
+    def check_prompt(
+        self, *, month, rolls, scene, general_spirit, seasonal_spirit, expected_subject,
+        extra_spirit=None,
+    ):
         choices = iter(["Brown Bear", scene, general_spirit, seasonal_spirit])
 
         def choose(pool):
             selection = next(choices)
             self.assertIn(selection, pool)
-            if selection == seasonal_spirit:
-                self.assertNotIn(general_spirit.casefold(), {word.casefold() for word in pool})
+            if selection in (general_spirit, seasonal_spirit):
+                options = {word.casefold() for word in pool}
+                if extra_spirit:
+                    self.assertNotIn(extra_spirit.casefold(), options)
+                if selection == seasonal_spirit:
+                    self.assertNotIn(general_spirit.casefold(), options)
             return selection
 
         now = datetime(2026, month, 1, 13, tzinfo=timezone.utc)
@@ -53,6 +72,7 @@ class BearPromptTests(unittest.TestCase):
         }
         with (
             patch.dict(os.environ, environment, clear=True),
+            patch.object(generator, "EXTRA_SPIRIT", extra_spirit),
             patch.object(generator.config, "verify_environment"),
             patch.object(generator.boto3, "client") as boto_client,
             patch.object(generator.datetime, "datetime") as clock,
@@ -64,7 +84,10 @@ class BearPromptTests(unittest.TestCase):
             clock.now.return_value = now
             generator.lambda_handler({}, None)
 
-        prompt = f"{expected_subject} {scene}, {general_spirit}, {seasonal_spirit}"
+        spirits = [general_spirit, seasonal_spirit]
+        if extra_spirit:
+            spirits.append(extra_spirit)
+        prompt = f"{expected_subject} {scene}, {', '.join(spirits)}"
         generate.assert_called_once_with("gpt-image-2", prompt)
         clock.now.assert_any_call(timezone.utc)
         put_object = boto_client.return_value.put_object
@@ -76,7 +99,7 @@ class BearPromptTests(unittest.TestCase):
             "prompt": prompt,
             "subject": expected_subject,
             "scene": scene,
-            "spirits": f"{general_spirit}, {seasonal_spirit}",
+            "spirits": ", ".join(spirits),
             "model": "gpt-image-2",
         })
         append_entry.assert_called_once()
@@ -84,7 +107,7 @@ class BearPromptTests(unittest.TestCase):
         self.assertEqual(bucket, "bear-of-the-day")
         self.assertEqual(entry["prompt"], prompt)
         self.assertEqual(entry["scene"], scene)
-        self.assertEqual(entry["spirits"], [general_spirit, seasonal_spirit])
+        self.assertEqual(entry["spirits"], spirits)
 
 
 class SeasonalContentTests(unittest.TestCase):
