@@ -46,7 +46,8 @@ def bear_of_the_day():
         os.path.join(script_dir, 'seasonal_content.json')
     )
     # EventBridge runs at 13:00 UTC, so this month also matches the German local date.
-    month_key = datetime.datetime.now(datetime.timezone.utc).strftime('%m')
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    month_key = today.strftime('%m')
     month_content = seasonal_content['months'][month_key]
 
     # randomly select image elements
@@ -60,6 +61,10 @@ def bear_of_the_day():
         scene = random.choice(month_content['scenes'])
     else:
         scene = random.choice(scenes_file)
+
+    # One-off Christmas scene. Remove this block after the December 25 run.
+    if today == datetime.date(2026, 12, 25):
+        scene = 'Unwrapping Christmas presents'
 
     # Reserve the fixed spirit so neither random pick can repeat it.
     reserved = {EXTRA_SPIRIT.casefold()} if EXTRA_SPIRIT else set()
