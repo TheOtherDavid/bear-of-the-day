@@ -13,7 +13,7 @@ import common.s3 as s3
 import common.manifest as manifest
 
 # Set to None to return to just the two random spirits.
-EXTRA_SPIRIT = 'Christmassy'
+EXTRA_SPIRIT = None
 
 def bear_of_the_day():
     """
